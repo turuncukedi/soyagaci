@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soyağacım</title>
+<style>
+:root{
+  --bg:#f6f4ef; --panel:#ffffff; --ink:#22201c; --muted:#6f6a60; --line:#b9b2a4; --border:#e3ded3;
+  --accent:#2f6f5e; --accent-ink:#fff; --male:#3d6fb4; --male-bg:#eef3fb; --female:#b5476b; --female-bg:#fbeff3;
+  --unk:#8a857b; --unk-bg:#f3f2ef; --focus:#e8a33d; --danger:#b23b3b;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer;border:1px solid var(--border);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 12px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{color:var(--danger)}
+button.danger:hover{border-color:var(--danger)}
+header{display:flex;align-items:center;gap:8px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--border);flex-wrap:wrap}
+header h1{font-size:20px;margin:0 auto 0 0;font-weight:650}
+main{flex:1;display:flex;min-height:0}
+aside{width:250px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
+aside input{margin:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font:inherit}
+#list{overflow:auto;flex:1;padding:0 6px 10px}
+#list .item{padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;gap:6px}
+#list .item:hover{background:var(--unk-bg)}
+#list .item.on{background:#fdf1dc}
+#list .yrs{color:var(--muted);font-size:12px;white-space:nowrap}
+#count{color:var(--muted);font-size:12px;padding:0 12px 8px}
+#view{flex:1;overflow:auto;position:relative}
+#tree{position:relative;min-width:max-content;padding:30px 60px 60px 170px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:56px}
+#lines{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+#lines path{fill:none;stroke:var(--line);stroke-width:2}
+#lines path.sp{stroke:var(--female);stroke-dasharray:5 4;opacity:.6}
+.row{display:flex;gap:28px;align-items:center;justify-content:center;position:relative;z-index:1}
+.group{display:flex;gap:16px}
+.rowlabel{position:absolute;left:-10px;transform:translateX(-100%);color:var(--muted);font-size:12px;white-space:nowrap}
+.card{width:150px;min-height:62px;padding:8px 10px;border-radius:10px;border:2px solid var(--unk);background:var(--unk-bg);cursor:pointer;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.card.E{border-color:var(--male);background:var(--male-bg)}
+.card.K{border-color:var(--female);background:var(--female-bg)}
+.card.focus{outline:4px solid var(--focus);outline-offset:2px}
+.card .n{font-weight:600}
+.card .y{color:var(--muted);font-size:12px}
+.card.dead .n::after{content:" †";color:var(--muted)}
+.card:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.1)}
+.ghost{width:150px;min-height:62px;border:2px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer;background:transparent}
+.ghost:hover{border-color:var(--accent);color:var(--accent)}
+.spacer{width:150px;min-height:62px;visibility:hidden}
+#panel{width:300px;background:var(--panel);border-left:1px solid var(--border);overflow:auto;padding:16px}
+#panel h2{margin:0 0 2px;font-size:20px}
+#panel .sub{color:var(--muted);margin-bottom:12px}
+#panel dl{margin:0 0 12px;display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
+#panel dt{color:var(--muted)}
+#panel dd{margin:0}
+#panel h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:16px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:3px 10px;border-radius:99px;background:var(--unk-bg);border:1px solid var(--border);cursor:pointer;font-size:14px}
+.chip:hover{border-color:var(--accent)}
+.none{color:var(--muted);font-size:14px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.notes{white-space:pre-wrap;background:var(--unk-bg);padding:8px;border-radius:8px;font-size:14px}
+.empty{text-align:center;margin-top:12vh;color:var(--muted)}
+.empty p{font-size:18px}
+dialog{border:none;border-radius:14px;padding:20px;width:min(440px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog h2{margin:0 0 12px;font-size:19px}
+dialog label{display:block;margin-bottom:10px;font-size:14px;color:var(--muted)}
+dialog input,dialog select,dialog textarea{display:block;width:100%;margin-top:3px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;font:inherit;color:var(--ink)}
+dialog .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dialog .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+#pickWrap{background:#fdf6e9;padding:10px;border-radius:8px;margin-bottom:12px}
+#pickWrap label{margin:0}
+.or{text-align:center;color:var(--muted);font-size:13px;margin:-4px 0 8px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:.92}
+#btnDrive.ok,#btnGoogle.ok{border-color:var(--accent);color:var(--accent)}
+#btnDrive.warn,#btnGoogle.warn{border-color:var(--focus);background:#fdf1dc}
+@media print{header,aside,#panel{display:none}#view{overflow:visible}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🌳 Soyağacım</h1>
+  <button class="primary" id="btnNew">+ Yeni kişi</button>
+  <button id="btnExport" title="Tüm bilgileri bir dosyaya kaydeder (yedek)">Yedek al (dışa aktar)</button>
+  <button id="btnImport" title="Daha önce alınmış bir yedeği geri yükler">Yedekten yükle</button>
+  <button id="btnPrint">Yazdır</button>
+  <button id="btnGoogle" title="Google hesabınızla giriş yapıp verileri Google Drive'a eşitler">G Google ile eşitle</button>
+  <button id="btnDrive" title="Verileri Google Drive klasöründeki bir dosyaya otomatik kaydeder">☁ Drive eşitleme: kapalı</button>
+  <input type="file" id="fileIn" accept=".json,application/json" hidden>
+</header>
+<main>
+  <aside>
+    <input id="search" type="search" placeholder="Kişi ara…">
+    <div id="count"></div>
+    <div id="list"></div>
+  </aside>
+  <section id="view"><div id="tree"></div></section>
+  <div id="panel"></div>
+</main>
+
+<dialog id="dlg">
+  <form id="frm" method="dialog">
+    <h2 id="dlgTitle"></h2>
+    <div id="pickWrap">
+      <label>Ağaçta zaten var olan birini seç
+        <select id="fPick"></select>
+      </label>
+    </div>
+    <div id="fields">
+      <div class="two">
+        <label>Ad <input id="fName" autocomplete="off"></label>
+        <label>Soyad <input id="fSurname" autocomplete="off"></label>
+      </div>
+      <div class="two">
+        <label>Cinsiyet
+          <select id="fGender"><option value="E">Erkek</option><option value="K">Kadın</option><option value="">Belirtilmemiş</option></select>
+        </label>
+        <label>Kızlık soyadı <input id="fMaiden" autocomplete="off"></label>
+      </div>
+      <div class="two">
+        <label>Doğum tarihi <input id="fBirth" placeholder="ör. 1950 veya 12.03.1950"></label>
+        <label>Doğum yeri <input id="fPlace"></label>
+      </div>
+      <div class="two">
+        <label>Ölüm tarihi <input id="fDeath" placeholder="hayattaysa boş bırakın"></label>
+        <label><span>&nbsp;</span><span style="display:flex;align-items:center;gap:6px;margin-top:9px;color:var(--ink)"><input type="checkbox" id="fDead" style="width:auto;margin:0"> Vefat etti</span></label>
+      </div>
+      <label>Notlar <textarea id="fNotes" rows="3"></textarea></label>
+    </div>
+    <div id="otherWrap">
+      <label>Çocuğun diğer ebeveyni
+        <select id="fOther"></select>
+      </label>
+    </div>
+    <div class="actions">
+      <button type="button" id="btnCancel">Vazgeç</button>
+      <button type="submit" class="primary">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+const KEY = 'soyagaci-veri-v1';
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+// ---------- Veri ----------
+let data = { version: 1, people: [], focusId: null };
+try { const raw = localStorage.getItem(KEY); if (raw) data = normalize(JSON.parse(raw)); } catch (e) { console.warn(e); }
+
+function normalize(d) {
+  const people = Array.isArray(d && d.people) ? d.people : [];
+  people.forEach(p => {
+    p.id = String(p.id);
+    p.spouseIds = Array.isArray(p.spouseIds) ? p.spouseIds.map(String) : [];
+    p.siblingIds = Array.isArray(p.siblingIds) ? p.siblingIds.map(String) : [];
+    p.fatherId = p.fatherId ? String(p.fatherId) : null;
+    p.motherId = p.motherId ? String(p.motherId) : null;
+    ['name','surname','maiden','gender','birth','place','death','notes'].forEach(k => { if (p[k] == null) p[k] = ''; });
+    p.dead = !!p.dead;
+  });
+  return { version: 1, people, focusId: d && d.focusId ? String(d.focusId) : (people[0] ? people[0].id : null), savedAt: Number(d && d.savedAt) || 0 };
+}
+function save() {
+  data.savedAt = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(data)); }
+  catch (e) { toast('Kaydedilemedi! Lütfen yedek alın.'); }
+  driveScheduleWrite();
+  gScheduleWrite();
+}
+const byId = id => id ? data.people.find(p => p.id === id) || null : null;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const fullName = p => (p.name + ' ' + p.surname).trim() || '(isimsiz)';
+const yearOf = s => { const m = String(s || '').match(/(\d{4})/); return m ? m[1] : ''; };
+const isDead = p => p.dead || !!p.death;
+function years(p) {
+  const b = yearOf(p.birth), d = yearOf(p.death);
+  if (b && d) return b + ' – ' + d;
+  if (b) return isDead(p) ? b + ' – ?' : 'd. ' + b;
+  if (d) return '? – ' + d;
+  return '';
+}
+const sortKey = p => (yearOf(p.birth) || '9999');
+const byBirth = (a, b) => sortKey(a).localeCompare(sortKey(b)) || fullName(a).localeCompare(fullName(b), 'tr');
+
+function childrenOf(p) { return data.people.filter(c => c.fatherId === p.id || c.motherId === p.id).sort(byBirth); }
+function spousesOf(p) { return p.spouseIds.map(byId).filter(Boolean); }
+function siblingsOf(p) {
+  const set = new Set();
+  data.people.forEach(o => {
+    if (o.id === p.id) return;
+    if ((p.fatherId && o.fatherId === p.fatherId) || (p.motherId && o.motherId === p.motherId)) set.add(o.id);
+  });
+  p.siblingIds.forEach(id => set.add(id));
+  return [...set].map(byId).filter(Boolean).sort(byBirth);
+}
+function linkSpouse(a, b) {
+  if (!a || !b || a.id === b.id) return;
+  if (!a.spouseIds.includes(b.id)) a.spouseIds.push(b.id);
+  if (!b.spouseIds.includes(a.id)) b.spouseIds.push(a.id);
+}
+function setParent(child, parent) {
+  if (!parent || child.id === parent.id) return;
+  if (parent.gender === 'K') child.motherId = parent.id;
+  else if (parent.gender === 'E') child.fatherId = parent.id;
+  else if (!child.fatherId) child.fatherId = parent.id;
+  else if (!child.motherId) child.motherId = parent.id;
+}
+function linkSibling(a, b) {
+  if (a.id === b.id) return;
+  if (a.fatherId || a.motherId) {
+    if (!b.fatherId && a.fatherId) b.fatherId = a.fatherId;
+    if (!b.motherId && a.motherId) b.motherId = a.motherId;
+    if (b.fatherId === a.fatherId || b.motherId === a.motherId) return;
+  }
+  const group = new Set([a.id, b.id, ...a.siblingIds, ...b.siblingIds]);
+  group.forEach(id => { const p = byId(id); if (p) p.siblingIds = [...group].filter(x => x !== id); });
+}
+function removePerson(id) {
+  data.people = data.people.filter(p => p.id !== id);
+  data.people.forEach(p => {
+    if (p.fatherId === id) p.fatherId = null;
+    if (p.motherId === id) p.motherId = null;
+    p.spouseIds = p.spouseIds.filter(x => x !== id);
+    p.siblingIds = p.siblingIds.filter(x => x !== id);
+  });
+}
+
+// ---------- Çizim ----------
+const tree = $('#tree'), view = $('#view');
+const svgNS = 'http://www.w3.org/2000/svg';
+
+function focus(id) { data.focusId = id; save(); render(true); }
+
+function card(p, isFocus) {
+  const d = el('div', 'card ' + (p.gender || 'U') + (isFocus ? ' focus' : '') + (isDead(p) ? ' dead' : ''));
+  d.dataset.id = p.id;
+  d.appendChild(el('div', 'n', fullName(p)));
+  const y = years(p); if (y) d.appendChild(el('div', 'y', y));
+  d.title = 'Ortaya almak için tıkla';
+  d.onclick = () => focus(p.id);
+  return d;
+}
+function ghost(label, rel, baseId) {
+  const g = el('div', 'ghost', '+ ' + label);
+  g.onclick = () => openForm({ rel, baseId });
+  return g;
+}
+function row(label) { const r = el('div', 'row'); if (label) r.appendChild(el('div', 'rowlabel', label)); tree.appendChild(r); return r; }
+
+function render(scroll) {
+  tree.innerHTML = '';
+  let F = byId(data.focusId);
+  if (!F && data.people.length) { F = data.people[0]; data.focusId = F.id; }
+  renderList(); renderPanel(F);
+  if (!F) {
+    const e = el('div', 'empty');
+    e.appendChild(el('p', null, 'Soyağacınız henüz boş.'));
+    const b = el('button', 'primary', 'İlk kişiyi ekle (ör. kendiniz)');
+    b.onclick = () => openForm({});
+    e.appendChild(b);
+    tree.appendChild(e);
+    return;
+  }
+  const fa = byId(F.fatherId), mo = byId(F.motherId);
+
+  // Büyükanne / büyükbabalar
+  if (fa || mo) {
+    const r = row('Büyükanne/babalar');
+    [fa, mo].forEach(par => {
+      const g = el('div', 'group');
+      if (par) {
+        const gf = byId(par.fatherId), gm = byId(par.motherId);
+        g.appendChild(gf ? card(gf) : ghost('Baba ekle', 'father', par.id));
+        g.appendChild(gm ? card(gm) : ghost('Anne ekle', 'mother', par.id));
+      } else { g.appendChild(el('div', 'spacer')); g.appendChild(el('div', 'spacer')); }
+      r.appendChild(g);
+    });
+  }
+  // Anne baba
+  const r1 = row('Anne / baba');
+  const g1 = el('div', 'group');
+  g1.appendChild(fa ? card(fa) : ghost('Baba ekle', 'father', F.id));
+  g1.appendChild(mo ? card(mo) : ghost('Anne ekle', 'mother', F.id));
+  r1.appendChild(g1);
+
+  // Kişi, kardeşler, eşler
+  const r0 = row('Kardeşler · Eşler');
+  const sibs = siblingsOf(F), spouses = spousesOf(F);
+  const older = sibs.filter(s => byBirth(s, F) < 0), younger = sibs.filter(s => byBirth(s, F) >= 0);
+  if (sibs.length) { const gs = el('div', 'group'); older.forEach(s => gs.appendChild(card(s))); r0.appendChild(gs); }
+  const gc = el('div', 'group');
+  gc.appendChild(card(F, true));
+  spouses.forEach(s => gc.appendChild(card(s)));
+  if (!spouses.length) gc.appendChild(ghost('Eş ekle', 'spouse', F.id));
+  r0.appendChild(gc);
+  if (younger.length) { const gy = el('div', 'group'); younger.forEach(s => gy.appendChild(card(s))); r0.appendChild(gy); }
+
+
+  // Çocuklar
+  const kids = childrenOf(F);
+  const r_1 = row('Çocuklar');
+  if (kids.length) {
+    // eşlere göre grupla
+    const groups = new Map();
+    kids.forEach(k => { const other = k.fatherId === F.id ? k.motherId : k.fatherId; const key = other || '-'; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(k); });
+    groups.forEach(list => { const g = el('div', 'group'); list.forEach(k => g.appendChild(card(k))); r_1.appendChild(g); });
+  } else r_1.appendChild(ghost('Çocuk ekle', 'child', F.id));
+
+  // Torunlar
+  const gk = kids.map(k => childrenOf(k)).filter(l => l.length);
+  if (gk.length) {
+    const r2 = row('Torunlar');
+    gk.forEach(list => { const g = el('div', 'group'); list.forEach(k => g.appendChild(card(k))); r2.appendChild(g); });
+  }
+
+  requestAnimationFrame(() => {
+    drawLines();
+    if (scroll) { const fc = tree.querySelector('.card.focus'); if (fc) fc.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }
+  });
+}
+
+function drawLines() {
+  const old = $('#lines'); if (old) old.remove();
+  const svg = document.createElementNS(svgNS, 'svg'); svg.id = 'lines';
+  svg.setAttribute('width', tree.scrollWidth); svg.setAttribute('height', tree.scrollHeight);
+  const tr = tree.getBoundingClientRect();
+  const pos = new Map();
+  tree.querySelectorAll('.card').forEach(c => {
+    if (pos.has(c.dataset.id)) return;
+    const r = c.getBoundingClientRect();
+    pos.set(c.dataset.id, { l: r.left - tr.left, r: r.right - tr.left, t: r.top - tr.top, b: r.bottom - tr.top, cx: (r.left + r.right) / 2 - tr.left, cy: (r.top + r.bottom) / 2 - tr.top });
+  });
+  const path = (d, cls) => { const p = document.createElementNS(svgNS, 'path'); p.setAttribute('d', d); if (cls) p.setAttribute('class', cls); svg.appendChild(p); };
+  const done = new Set();
+  pos.forEach((a, id) => {
+    const p = byId(id);
+    // eş çizgileri
+    p.spouseIds.forEach(sid => {
+      const b = pos.get(sid); const k = [id, sid].sort().join('|');
+      if (!b || done.has(k) || Math.abs(a.cy - b.cy) > 5) return; done.add(k);
+      const [L, R] = a.cx < b.cx ? [a, b] : [b, a];
+      path(`M${L.r} ${L.cy} H${R.l}`, 'sp');
+    });
+    // ebeveyn → çocuk
+    const f = pos.get(p.fatherId), m = pos.get(p.motherId);
+    let sx, sy;
+    if (f && m && Math.abs(f.cy - m.cy) < 5) { sx = (f.cx + m.cx) / 2; sy = f.cy; }
+    else if (f || m) { const q = f || m; sx = q.cx; sy = q.b; }
+    else return;
+    const midY = a.t - 22;
+    path(`M${sx} ${sy} V${midY} H${a.cx} V${a.t}`);
+  });
+  tree.insertBefore(svg, tree.firstChild);
+}
+
+function renderList() {
+  const q = $('#search').value.trim().toLocaleLowerCase('tr');
+  const list = $('#list'); list.innerHTML = '';
+  const people = [...data.people].sort((a, b) => fullName(a).localeCompare(fullName(b), 'tr'));
+  const shown = people.filter(p => !q || (fullName(p) + ' ' + p.maiden).toLocaleLowerCase('tr').includes(q));
+  shown.forEach(p => {
+    const it = el('div', 'item' + (p.id === data.focusId ? ' on' : ''));
+    it.appendChild(el('span', null, fullName(p)));
+    it.appendChild(el('span', 'yrs', years(p)));
+    it.onclick = () => focus(p.id);
+    list.appendChild(it);
+  });
+  $('#count').textContent = data.people.length ? `${data.people.length} kişi` : '';
+}
+
+function chips(title, people, parent) {
+  parent.appendChild(el('h3', null, title));
+  const w = el('div', 'chips');
+  if (!people.length) w.appendChild(el('span', 'none', '—'));
+  people.forEach(p => { const c = el('span', 'chip', fullName(p)); c.onclick = () => focus(p.id); w.appendChild(c); });
+  parent.appendChild(w);
+}
+function renderPanel(F) {
+  const P = $('#panel'); P.innerHTML = '';
+  if (!F) { P.appendChild(el('p', 'none', 'Bir kişi seçildiğinde bilgileri burada görünür.')); return; }
+  P.appendChild(el('h2', null, fullName(F) + (isDead(F) ? ' †' : '')));
+  P.appendChild(el('div', 'sub', [F.gender === 'E' ? 'Erkek' : F.gender === 'K' ? 'Kadın' : '', years(F)].filter(Boolean).join(' · ')));
+  const dl = el('dl');
+  [['Kızlık soyadı', F.maiden], ['Doğum', F.birth], ['Doğum yeri', F.place], ['Ölüm', F.death]].forEach(([k, v]) => { if (v) { dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, v)); } });
+  P.appendChild(dl);
+  if (F.notes) P.appendChild(el('div', 'notes', F.notes));
+
+  P.appendChild(el('h3', null, 'Akraba ekle'));
+  const b = el('div', 'btns');
+  [['Anne', 'mother'], ['Baba', 'father'], ['Eş', 'spouse'], ['Çocuk', 'child'], ['Kardeş', 'sibling']].forEach(([t, rel]) => {
+    const btn = el('button', null, '+ ' + t);
+    if ((rel === 'mother' && F.motherId) || (rel === 'father' && F.fatherId)) { btn.disabled = true; btn.title = 'Zaten ekli'; btn.style.opacity = .45; }
+    btn.onclick = () => openForm({ rel, baseId: F.id });
+    b.appendChild(btn);
+  });
+  P.appendChild(b);
+
+  chips('Anne / baba', [byId(F.motherId), byId(F.fatherId)].filter(Boolean), P);
+  chips('Eş(ler)', spousesOf(F), P);
+  chips('Kardeşler', siblingsOf(F), P);
+  chips('Çocuklar', childrenOf(F), P);
+
+  P.appendChild(el('h3', null, 'Bu kişi'));
+  const b2 = el('div', 'btns');
+  const ed = el('button', null, '✎ Düzenle'); ed.onclick = () => openForm({ editId: F.id });
+  const un = el('button', null, 'Bağlantı kaldır'); un.title = 'Bir akrabalık bağını siler, kişileri silmez'; un.onclick = () => unlinkMenu(F);
+  const del = el('button', 'danger', '🗑 Sil'); del.onclick = () => {
+    if (!confirm(`"${fullName(F)}" silinsin mi? Bu kişinin akrabalık bağları da kaldırılır (akrabaları silinmez).`)) return;
+    const next = byId(F.fatherId) || byId(F.motherId) || spousesOf(F)[0] || childrenOf(F)[0] || siblingsOf(F)[0];
+    removePerson(F.id); data.focusId = next ? next.id : (data.people[0] ? data.people[0].id : null);
+    save(); render(true); toast('Silindi');
+  };
+  b2.append(ed, un, del);
+  P.appendChild(b2);
+}
+
+function unlinkMenu(F) {
+  const opts = [];
+  if (F.fatherId) opts.push(['Baba: ' + fullName(byId(F.fatherId)), () => F.fatherId = null]);
+  if (F.motherId) opts.push(['Anne: ' + fullName(byId(F.motherId)), () => F.motherId = null]);
+  spousesOf(F).forEach(s => opts.push(['Eş: ' + fullName(s), () => { F.spouseIds = F.spouseIds.filter(x => x !== s.id); s.spouseIds = s.spouseIds.filter(x => x !== F.id); }]));
+  childrenOf(F).forEach(c => opts.push(['Çocuk: ' + fullName(c), () => { if (c.fatherId === F.id) c.fatherId = null; if (c.motherId === F.id) c.motherId = null; }]));
+  F.siblingIds.map(byId).filter(Boolean).forEach(s => opts.push(['Kardeş: ' + fullName(s), () => { F.siblingIds = F.siblingIds.filter(x => x !== s.id); s.siblingIds = s.siblingIds.filter(x => x !== F.id); }]));
+  if (!opts.length) { toast('Kaldırılacak bağlantı yok'); return; }
+  const ans = prompt('Hangi bağlantı kaldırılsın? Numarasını yazın:\n\n' + opts.map((o, i) => (i + 1) + ') ' + o[0]).join('\n'));
+  const i = parseInt(ans, 10) - 1;
+  if (opts[i]) { opts[i][1](); save(); render(); toast('Bağlantı kaldırıldı'); }
+}
+
+// ---------- Form ----------
+const dlg = $('#dlg');
+let formState = null;
+const relTitle = { father: 'babası', mother: 'annesi', spouse: 'eşi', child: 'çocuğu', sibling: 'kardeşi' };
+
+function openForm(st) {
+  formState = st;
+  const base = byId(st.baseId), ed = byId(st.editId);
+  $('#dlgTitle').textContent = ed ? 'Düzenle: ' + fullName(ed) : base ? `${fullName(base)} – ${relTitle[st.rel]} ekle` : 'Yeni kişi';
+  const p = ed || {};
+  $('#fName').value = p.name || ''; $('#fSurname').value = p.surname || (base && st.rel && st.rel !== 'spouse' && st.rel !== 'mother' ? base.surname : '');
+  $('#fMaiden').value = p.maiden || ''; $('#fBirth').value = p.birth || ''; $('#fPlace').value = p.place || '';
+  $('#fDeath').value = p.death || ''; $('#fDead').checked = !!p.dead; $('#fNotes').value = p.notes || '';
+  const g = $('#fGender');
+  g.value = ed ? ed.gender : st.rel === 'father' ? 'E' : st.rel === 'mother' ? 'K' : st.rel === 'spouse' && base ? (base.gender === 'E' ? 'K' : base.gender === 'K' ? 'E' : '') : 'E';
+  g.disabled = st.rel === 'father' || st.rel === 'mother';
+
+  // var olan kişiyi seç
+  const pick = $('#fPick'); pick.innerHTML = '';
+  pick.appendChild(new Option('— Hayır, yeni kişi gir —', ''));
+  if (base) {
+    data.people.filter(o => o.id !== base.id && (st.rel !== 'father' || o.gender !== 'K') && (st.rel !== 'mother' || o.gender !== 'E'))
+      .sort((a, b) => fullName(a).localeCompare(fullName(b), 'tr'))
+      .forEach(o => pick.appendChild(new Option(fullName(o) + (years(o) ? ' (' + years(o) + ')' : ''), o.id)));
+  }
+  $('#pickWrap').style.display = base && pick.options.length > 1 ? '' : 'none';
+  pick.value = ''; $('#fields').style.display = '';
+
+  // çocuk için diğer ebeveyn
+  const other = $('#fOther'); other.innerHTML = '';
+  const sp = base && st.rel === 'child' ? spousesOf(base) : [];
+  sp.forEach(s => other.appendChild(new Option(fullName(s), s.id)));
+  other.appendChild(new Option('Bilinmiyor / eklenmedi', ''));
+  $('#otherWrap').style.display = sp.length ? '' : 'none';
+
+  dlg.showModal();
+  setTimeout(() => $('#fName').focus(), 30);
+}
+$('#fPick').onchange = e => { $('#fields').style.display = e.target.value ? 'none' : ''; };
+$('#btnCancel').onclick = () => dlg.close();
+
+$('#frm').onsubmit = e => {
+  e.preventDefault();
+  const st = formState, base = byId(st.baseId);
+  let p = byId(st.editId) || byId($('#fPick').value);
+  const picked = !st.editId && !!$('#fPick').value;
+  if (!picked) {
+    const name = $('#fName').value.trim(), surname = $('#fSurname').value.trim();
+    if (!name && !surname) { toast('Lütfen en azından bir ad yazın'); $('#fName').focus(); return; }
+    if (!p) { p = { id: uid(), fatherId: null, motherId: null, spouseIds: [], siblingIds: [] }; data.people.push(p); }
+    Object.assign(p, { name, surname, gender: $('#fGender').value, maiden: $('#fMaiden').value.trim(), birth: $('#fBirth').value.trim(),
+      place: $('#fPlace').value.trim(), death: $('#fDeath').value.trim(), dead: $('#fDead').checked, notes: $('#fNotes').value.trim() });
+  }
+  if (base) {
+    if (st.rel === 'father') { p.gender = 'E'; base.fatherId = p.id; if (base.motherId) linkSpouse(p, byId(base.motherId)); }
+    if (st.rel === 'mother') { p.gender = 'K'; base.motherId = p.id; if (base.fatherId) linkSpouse(p, byId(base.fatherId)); }
+    if (st.rel === 'spouse') linkSpouse(base, p);
+    if (st.rel === 'child') { setParent(p, base); const o = byId($('#fOther').value); if (o) setParent(p, o); }
+    if (st.rel === 'sibling') linkSibling(base, p);
+  }
+  if (!data.focusId || (!base && !st.editId)) data.focusId = p.id;
+  save(); dlg.close(); render(!base); toast('Kaydedildi');
+};
+
+// ---------- Üst butonlar ----------
+$('#btnNew').onclick = () => openForm({});
+$('#search').oninput = renderList;
+$('#btnPrint').onclick = () => window.print();
+$('#btnExport').onclick = () => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'soyagaci-yedek-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('Yedek dosyası indirildi');
+};
+$('#btnImport').onclick = () => $('#fileIn').click();
+$('#fileIn').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = normalize(JSON.parse(r.result));
+      if (!d.people.length) throw new Error('boş');
+      if (data.people.length && !confirm(`Yedekte ${d.people.length} kişi var. Şu anki ağacın (${data.people.length} kişi) yerine geçsin mi?`)) return;
+      data = d; save(); render(true); toast('Yedek yüklendi');
+    } catch (err) { alert('Bu dosya okunamadı. Lütfen bu uygulamadan alınmış bir yedek dosyası seçin.'); }
+    e.target.value = '';
+  };
+  r.readAsText(f);
+};
+
+// ---------- Google Drive eşitleme (Drive masaüstü uygulamasının klasöründeki bir dosya üzerinden) ----------
+let driveHandle = null, driveState = 'off', driveTimer = null, driveLast = null;
+const fsSupported = typeof window.showSaveFilePicker === 'function';
+function idb(op, val) {
+  return new Promise((res, rej) => {
+    const rq = indexedDB.open('soyagaci-ayar', 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+    rq.onerror = () => rej(rq.error);
+    rq.onsuccess = () => { try {
+      const tx = rq.result.transaction('kv', op === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('kv');
+      const r = op === 'get' ? st.get('drive') : op === 'del' ? st.delete('drive') : st.put(val, 'drive');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    } catch (e) { rej(e); } };
+  });
+}
+function driveUI() {
+  const b = $('#btnDrive'); b.className = '';
+  const nm = driveHandle ? driveHandle.name : '';
+  if (driveState === 'ok') { b.classList.add('ok'); b.textContent = '☁ Drive: eşitlendi' + (driveLast ? ' ' + driveLast.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : ''); b.title = nm + ' dosyasına otomatik kaydediliyor. Ayarlar için tıklayın.'; }
+  else if (driveState === 'need') { b.classList.add('warn'); b.textContent = '☁ Drive: eşitlemeyi aç (tıkla)'; b.title = 'Tarayıcı, ' + nm + ' dosyasına yazmak için izin istiyor.'; }
+  else if (driveState === 'err') { b.classList.add('warn'); b.textContent = '☁ Drive: hata, tıkla'; }
+  else { b.textContent = '☁ Drive eşitleme: kapalı'; b.title = 'Verileri Google Drive klasöründeki bir dosyaya otomatik kaydeder'; }
+}
+async function driveRead() {
+  const f = await driveHandle.getFile(); const txt = await f.text();
+  if (!txt.trim()) return null;
+  try { return normalize(JSON.parse(txt)); } catch (e) { return null; }
+}
+async function driveWrite() {
+  if (!driveHandle || driveState !== 'ok') return;
+  try {
+    const w = await driveHandle.createWritable();
+    await w.write(JSON.stringify(data, null, 2)); await w.close();
+    driveLast = new Date(); driveUI();
+  } catch (e) { console.warn(e); driveState = 'err'; driveUI(); }
+}
+function driveScheduleWrite() { if (driveState !== 'ok') return; clearTimeout(driveTimer); driveTimer = setTimeout(driveWrite, 800); }
+// Dosya ile tarayıcıdaki veriyi karşılaştır: hangisi daha yeniyse o kazanır
+async function driveSync() {
+  const remote = await driveRead();
+  if (remote && remote.people.length && (remote.savedAt > (data.savedAt || 0) || !data.people.length)) {
+    data = remote;
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+    driveState = 'ok'; driveLast = new Date(); driveUI(); render(true);
+    toast('Drive\'daki daha yeni bilgiler yüklendi');
+  } else {
+    driveState = 'ok'; driveUI();
+    if (!remote || remote.savedAt !== data.savedAt) await driveWrite(); else { driveLast = new Date(); driveUI(); }
+  }
+}
+async function driveConnect() {
+  if (!fsSupported) { alert('Bu özellik için dosyayı Google Chrome veya Microsoft Edge ile açın.'); return; }
+  let h;
+  try {
+    h = await window.showSaveFilePicker({ suggestedName: 'soyagaci.json', types: [{ description: 'Soyağacı verisi', accept: { 'application/json': ['.json'] } }] });
+  } catch (e) { return; } // vazgeçildi
+  driveHandle = h; await idb('put', h).catch(() => {});
+  driveState = 'ok';
+  try { await driveSync(); toast('Eşitleme açıldı: ' + h.name); } catch (e) { console.warn(e); driveState = 'err'; driveUI(); }
+}
+async function driveInit() {
+  if (!fsSupported) return;
+  try { driveHandle = await idb('get'); } catch (e) { driveHandle = null; }
+  if (!driveHandle) { driveUI(); return; }
+  const perm = await driveHandle.queryPermission({ mode: 'readwrite' }).catch(() => 'denied');
+  if (perm === 'granted') { try { await driveSync(); } catch (e) { driveState = 'err'; driveUI(); } }
+  else { driveState = 'need'; driveUI(); }
+}
+$('#btnDrive').onclick = async () => {
+  if (driveState === 'need' || driveState === 'err') {
+    if (driveHandle) {
+      const p = await driveHandle.requestPermission({ mode: 'readwrite' }).catch(() => 'denied');
+      if (p === 'granted') { try { await driveSync(); toast('Drive eşitlemesi açık'); return; } catch (e) { console.warn(e); } }
+    }
+    if (confirm('Drive dosyasına ulaşılamadı. Dosyayı yeniden seçmek ister misiniz?')) driveConnect();
+    return;
+  }
+  if (driveState === 'ok') {
+    const a = prompt('Drive eşitlemesi açık (' + driveHandle.name + ').\n\n1) Şimdi eşitle\n2) Başka bir dosya seç\n3) Eşitlemeyi kapat\n\nNumara yazın:');
+    if (a === '1') { await driveSync(); toast('Eşitlendi'); }
+    if (a === '2') driveConnect();
+    if (a === '3') { await idb('del').catch(() => {}); driveHandle = null; driveState = 'off'; driveUI(); toast('Eşitleme kapatıldı'); }
+    return;
+  }
+  alert('Google Drive eşitleme\n\nBilgisayarınızda "Google Drive" uygulaması kuruluysa, Dosya Gezgini\'nde "Google Drive" (genelde G: sürücüsü) görünür.\n\nŞimdi açılacak pencerede oraya gidin (ör. G:\\Drive\'ım) ve "Kaydet"e basın. Daha önce oluşturduğunuz soyagaci.json varsa onu seçin.\n\nBundan sonra her değişiklik o dosyaya otomatik kaydedilir, Google Drive da onu buluta yükler.');
+  driveConnect();
+};
+// Sekmeye geri dönünce dosyada daha yeni bilgi var mı bak
+document.addEventListener('visibilitychange', () => { if (!document.hidden && driveState === 'ok') driveSync().catch(() => {}); });
+
+// ---------- Google hesabı ile Drive eşitleme (tarayıcıdan, kurulum gerekmez) ----------
+// Bu adres sitenin Google Client ID'si. Boşsa uygulama ilk kullanımda sorar.
+const GOOGLE_CLIENT_ID = '';
+const G_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const G_FILE = 'soyagaci.json';
+const gls = {
+  get: k => { try { return localStorage.getItem('soyagaci-g-' + k); } catch (e) { return null; } },
+  set: (k, v) => { try { v == null ? localStorage.removeItem('soyagaci-g-' + k) : localStorage.setItem('soyagaci-g-' + k, v); } catch (e) {} }
+};
+let gToken = null, gTokenExp = 0, gState = 'off', gTimer = null, gLast = null, gClient = null, gBusy = false;
+(() => { const t = gls.get('token'), e = Number(gls.get('exp')); if (t && e > Date.now() + 60000) { gToken = t; gTokenExp = e; } })();
+const gClientId = () => GOOGLE_CLIENT_ID || gls.get('clientId') || '';
+function gUI() {
+  const b = $('#btnGoogle'); b.className = '';
+  const t = gLast ? ' ' + gLast.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) : '';
+  if (gState === 'ok') { b.classList.add('ok'); b.textContent = 'G Google Drive: eşitlendi' + t; b.title = 'Drive\'ım içindeki ' + G_FILE + ' dosyasına otomatik kaydediliyor. Seçenekler için tıklayın.'; }
+  else if (gState === 'need') { b.classList.add('warn'); b.textContent = 'G Google ile eşitle (giriş yap)'; }
+  else if (gState === 'busy') { b.textContent = 'G Eşitleniyor…'; }
+  else if (gState === 'err') { b.classList.add('warn'); b.textContent = 'G Google: hata, tıkla'; }
+  else { b.textContent = 'G Google ile eşitle'; }
+}
+function loadGsi() {
+  return new Promise((res, rej) => {
+    if (window.google && google.accounts && google.accounts.oauth2) return res();
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client';
+    s.onload = () => res(); s.onerror = () => rej(new Error('Google yüklenemedi (internet bağlantısını kontrol edin)'));
+    document.head.appendChild(s);
+  });
+}
+async function gSignIn(interactive) {
+  await loadGsi();
+  return new Promise((res, rej) => {
+    gClient = google.accounts.oauth2.initTokenClient({
+      client_id: gClientId(), scope: G_SCOPE,
+      callback: r => {
+        if (r.error) return rej(new Error(r.error_description || r.error));
+        gToken = r.access_token; gTokenExp = Date.now() + (Number(r.expires_in) || 3600) * 1000;
+        gls.set('token', gToken); gls.set('exp', String(gTokenExp)); gls.set('on', '1');
+        res();
+      },
+      error_callback: e => rej(new Error(e && e.type === 'popup_closed' ? 'Giriş penceresi kapatıldı' : (e && e.message) || 'Giriş yapılamadı'))
+    });
+    gClient.requestAccessToken({ prompt: interactive ? 'consent' : '' });
+  });
+}
+async function gFetch(url, opt = {}) {
+  if (!gToken || gTokenExp < Date.now() + 30000) throw Object.assign(new Error('Oturum süresi doldu'), { auth: true });
+  opt.headers = Object.assign({ Authorization: 'Bearer ' + gToken }, opt.headers || {});
+  const r = await fetch(url, opt);
+  if (r.status === 401) { gToken = null; gls.set('token', null); throw Object.assign(new Error('Oturum süresi doldu'), { auth: true }); }
+  if (!r.ok) throw new Error('Drive hatası ' + r.status + ': ' + (await r.text()).slice(0, 200));
+  return r;
+}
+async function gFindFile() {
+  let id = gls.get('fileId');
+  if (id) {
+    try { const r = await gFetch(`https://www.googleapis.com/drive/v3/files/${id}?fields=id,trashed`); const j = await r.json(); if (!j.trashed) return id; } catch (e) { if (e.auth) throw e; }
+  }
+  const q = encodeURIComponent(`name='${G_FILE}' and trashed=false`);
+  const r = await gFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&orderBy=modifiedTime desc&fields=files(id)`);
+  const j = await r.json();
+  id = j.files && j.files[0] ? j.files[0].id : null;
+  gls.set('fileId', id);
+  return id;
+}
+async function gRead(id) {
+  const r = await gFetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`);
+  const txt = await r.text();
+  try { return normalize(JSON.parse(txt)); } catch (e) { return null; }
+}
+async function gWriteNow() {
+  const body = JSON.stringify(data, null, 2);
+  let id = await gFindFile();
+  if (id) {
+    await gFetch(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body });
+  } else {
+    const fd = new FormData();
+    fd.append('metadata', new Blob([JSON.stringify({ name: G_FILE, mimeType: 'application/json', description: 'Soyağacım uygulamasının verisi' })], { type: 'application/json' }));
+    fd.append('file', new Blob([body], { type: 'application/json' }));
+    const r = await gFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', body: fd });
+    gls.set('fileId', (await r.json()).id);
+  }
+  gLast = new Date();
+}
+function gFail(e) {
+  console.warn(e);
+  gState = e && e.auth ? 'need' : 'err'; gUI();
+  if (!(e && e.auth)) toast('Google Drive: ' + (e && e.message || 'hata'));
+}
+async function gWrite() {
+  if (gState !== 'ok' || gBusy) return;
+  gBusy = true;
+  try { await gWriteNow(); gUI(); } catch (e) { gFail(e); } finally { gBusy = false; }
+}
+function gScheduleWrite() { if (gState !== 'ok') return; clearTimeout(gTimer); gTimer = setTimeout(gWrite, 1500); }
+async function gSync() {
+  gBusy = true; gState = 'busy'; gUI();
+  try {
+    const id = await gFindFile();
+    const remote = id ? await gRead(id) : null;
+    if (remote && remote.people.length && (remote.savedAt > (data.savedAt || 0) || !data.people.length)) {
+      data = remote;
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+      gLast = new Date(); render(true); toast('Google Drive\'daki bilgiler yüklendi');
+    } else if (!remote || remote.savedAt !== data.savedAt) {
+      await gWriteNow();
+    } else gLast = new Date();
+    gState = 'ok';
+  } catch (e) { gBusy = false; gFail(e); return; }
+  gBusy = false; gUI();
+}
+async function gStart(interactive) {
+  if (location.protocol === 'file:') {
+    alert('Google ile eşitleme, uygulama bilgisayardaki dosyadan değil, internet adresinden (ör. ...netlify.app) açıldığında çalışır. Bu dosyada "☁ Drive eşitleme" düğmesini kullanabilirsiniz.');
+    return;
+  }
+  if (!gClientId()) {
+    const id = prompt('Google eşitlemesi için kurulumda oluşturduğunuz "Client ID"yi buraya yapıştırın.\n(…apps.googleusercontent.com ile biter)');
+    if (!id || !id.trim().endsWith('.apps.googleusercontent.com')) { if (id) alert('Bu bir Client ID gibi görünmüyor. Sonu ".apps.googleusercontent.com" olmalı.'); return; }
+    gls.set('clientId', id.trim());
+  }
+  try { await gSignIn(interactive); await gSync(); if (gState === 'ok') toast('Google Drive eşitlemesi açık'); }
+  catch (e) { gFail(e); toast('Google girişi: ' + e.message); }
+}
+$('#btnGoogle').onclick = async () => {
+  if (gState === 'busy') return;
+  if (gState === 'ok') {
+    const a = prompt('Google Drive eşitlemesi açık (Drive\'ım › ' + G_FILE + ').\n\n1) Şimdi eşitle\n2) Eşitlemeyi kapat (bu tarayıcıda)\n\nNumara yazın:');
+    if (a === '1') { await gSync(); if (gState === 'ok') toast('Eşitlendi'); }
+    if (a === '2') {
+      try { if (window.google && gToken) google.accounts.oauth2.revoke(gToken, () => {}); } catch (e) {}
+      gToken = null; ['token', 'exp', 'on', 'fileId'].forEach(k => gls.set(k, null)); gState = 'off'; gUI(); toast('Google eşitlemesi kapatıldı');
+    }
+    return;
+  }
+  if (gState === 'err' && gToken && gTokenExp > Date.now() + 30000) { await gSync(); return; }
+  gStart(gls.get('on') !== '1');
+};
+function gInit() {
+  if (gls.get('on') !== '1') { gUI(); return; }
+  if (gToken) gSync(); else { gState = 'need'; gUI(); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && gState === 'ok' && !gBusy) gSync(); });
+
+let tt; function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
+window.addEventListener('resize', () => requestAnimationFrame(drawLines));
+render(true);
+driveInit();
+gInit();
+})();
+</script>
+</body>
+</html>
